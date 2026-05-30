@@ -1,0 +1,37 @@
+services:
+  claude-local-proxy:
+    build: .
+    container_name: claude-local-proxy
+    restart: unless-stopped
+    ports:
+      - "11433:11433"
+
+    environment:
+      # Реальный ключ Anthropic. Локальные клиенты могут использовать любой ключ,
+      # потому что proxy подставит этот upstream key.
+      UPSTREAM_ANTHROPIC_API_KEY: "${UPSTREAM_ANTHROPIC_API_KEY}"
+
+      # Настоящий upstream Claude API.
+      # Если у тебя не api.anthropic.com, поставь свой Claude-compatible upstream.
+      UPSTREAM_ANTHROPIC_BASE_URL: "${UPSTREAM_ANTHROPIC_BASE_URL:-https://api.anthropic.com}"
+
+      # Версия Anthropic API.
+      ANTHROPIC_VERSION: "${ANTHROPIC_VERSION:-2023-06-01}"
+
+      # Модель для /v1/models, не влияет на запросы /v1/messages,
+      # если клиент сам передаёт model.
+      DEFAULT_MODEL: "${DEFAULT_MODEL:-claude-sonnet-4-5}"
+
+      # SOCKS5H proxy. В Docker 127.0.0.1 — это сам контейнер.
+      # Если SOCKS запущен на хосте, обычно нужен host.docker.internal.
+      ALL_PROXY: "${ALL_PROXY:-socks5h://host.docker.internal:1080}"
+
+      # Локальные адреса не гоняем через прокси.
+      NO_PROXY: "${NO_PROXY:-localhost,127.0.0.1,::1,host.docker.internal}"
+
+      HOST: "0.0.0.0"
+      PORT: "11433"
+
+    extra_hosts:
+      # Для Linux Docker: даёт host.docker.internal -> IP хоста.
+      - "host.docker.internal:host-gateway"
